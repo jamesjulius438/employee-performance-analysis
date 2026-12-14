@@ -1,0 +1,296 @@
+---
+title: "James_Julius_Capstone. "
+author: "james julius $ Fatuma Zubeda"
+date: "2026-08-16"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+#Set working directory
+```{r}
+setwd("C:/Users/Admin/OneDrive/Desktop/StartNovaTrainig")
+```
+
+#Load necessary libraries
+```{r}
+library(tidyverse)
+library(rio)
+library(dplyr)
+library(skimr)
+```
+
+#Import dataset
+```{r}
+data=read.csv("C:\\Users\\Admin\\OneDrive\\Desktop\\StartNovaTrainig\\Messy_HR_Dataset_Detailed.csv")
+View(data)
+```
+
+# Research Topic (An Analysis of Employee Perfomance Diferences Across Department)
+## Research question (Are there differences in employee perfomance across department)
+## Introduction (Different department may have different responsibilities, working environments, job requirements and perfomance expectation. Therefore, the distribution of employee perfomance may differ between departments)
+## Research objectives ()
+### To describe the distribution of employee perfomance score across department.
+### To compare the proportion of employee in different perfomance categories across department
+### To determine whether there is a statistically significant association between department and employee perfomance
+ 
+ 
+## Data Description
+```{r}
+data_1 <- data %>% 
+  select(27,21,16,25)
+View(data_1)
+
+```
+#### The analysis uses Employee-Level data containing information on employees. The main variables used in this study are DepartmentType and Performance.Score. DepartmentType represents the department in which an employee works and contains six categories. Performance.Score represents employee performance and contains four categories: Exceeds, Fully Meets, Needs Improvement, and PIP.
+
+
+#Understand the dataset
+```{r}
+skim(data_1)
+```
+
+#data cleaning
+#Check for missing values
+```{r}
+colSums(is.na(data_1))
+```
+```{r}
+sum(is.na(data_1$Performance.Score))
+```
+```{r}
+sum(is.na(data_1$DepartmentType))
+```
+#### Missing-value checks were conducted for the two variables used in the main analysis. No missing values were identified in either DepartmentType or Performance.Score. Therefore, no observations were removed or imputed because of missing values in these variables.
+
+
+#Check for duplicate records(double entry)
+```{r}
+sum(duplicated(data_1))
+```
+##Display
+```{r}
+data_1[duplicated(data_1), ]
+```
+##all rows involved in duplicate
+```{r}
+data_1[duplicated(data_1) | duplicated(data_1,fromLast = TRUE), ]
+```
+####The data was checked for duplicate observation. Although some records contained similar values for variables such as department and perfomance score, the Employee.Id was unique for eaach employee.Therefore, these observations were not considered genuine records and were retained for analysis.
+
+
+
+##Check variable type & categories
+```{r}
+str(data_1)
+```
+```{r}
+unique(data_1$DepartmentType)
+```
+```{r}
+table(data_1$DepartmentType)
+```
+```{r}
+length(unique(data_1$DepartmentType))
+```
+```{r}
+unique(data_1$Performance.Score)
+```
+```{r}
+table(data_1$Performance.Score)
+```
+
+
+##check for the combination
+##we want to see how perfomance is distributed within each department
+```{r}
+perfomance_table <- table(data_1$DepartmentType,
+      data_1$Performance.Score)
+perfomance_table
+```
+
+
+## Descriptive Analysis
+```{r}
+data_2 <- data_1 %>% 
+  count(DepartmentType)
+head(data_2)
+```
+```{r}
+data_3 <- data_1 %>% 
+  count(Performance.Score)
+head(data_3)
+```
+## Calculate Percentage
+### Perfomance.Score
+```{r}
+data_4 <- data_1 %>%
+  
+  count(Performance.Score) %>% 
+  mutate(
+    percentage = round(n / sum(n) * 100, 2)
+  )
+head(data_4)
+```
+### DepartmentType
+```{r}
+data_5 <- data_1 %>% 
+  count(DepartmentType) %>% 
+  mutate(
+    pecentage = round(n / sum(n) * 100, 2)
+  )
+head(data_5)
+  
+```
+####creating a new summary dataset
+```{r}
+performance_by_department <- data_1 %>% 
+  count(DepartmentType, Performance.Score)
+performance_by_department
+```
+### pecentage of perfomance as per department
+```{r}
+performance_by_department <- 
+  performance_by_department %>% 
+  group_by(DepartmentType) %>% 
+  mutate(
+    pecentage = round(n / sum(n) * 100, 2)
+  ) %>% 
+  ungroup()
+performance_by_department
+```
+### Confirm if they are returning 100%
+```{r}
+performance_by_department %>% 
+  group_by(DepartmentType) %>% 
+  summarise(
+    total_pecentage = sum(pecentage)
+  )
+```
+#### Description Analysis of Employee Perfomance.
+
+
+##Visualization
+###Employees by DepartmentType(show the number of employees represented in each department)
+
+```{r}
+ggplot(data=data_1,aes(x=DepartmentType))+
+  geom_bar(fill="blue")+
+  labs(x="DepartmentType",
+       y="Number of Employees",
+       title = "Number of Employees by Department")
+
+```
+### The distribution of employees across department was uneven, with Production having the largest number of employees and Executive Office having the smallest representation.
+
+##Perfomance.Score(Shows how employees are distributed among the four perfomance categories)
+```{r}
+ggplot(data=data_1,aes(x=Performance.Score))+
+  geom_bar(fill="magenta")+
+  labs(y="Number of Employees",
+       x="Perfomance.Score",
+       title = "Distribution of Employee Perfomance")
+```
+
+
+##Perfomance across department
+```{r}
+ggplot(
+  performance_by_department,
+  aes(
+    x = DepartmentType,
+    y = pecentage,
+    fill = Performance.Score
+  )
+) +
+  geom_col() +
+  labs(
+    title = "Proportion of Employee Performance Scores Across Departments",
+    x = "Department",
+    y = "percentage (%)",
+    fill = "Performance Score"
+  ) +
+  theme_minimal()
+```
+##percentage inside the bars
+```{r}
+ggplot(
+  performance_by_department,
+  aes(
+    x = DepartmentType,
+    y = pecentage,
+    fill = Performance.Score
+  )
+) +
+  geom_col() +
+  geom_text(
+    aes(label = paste0(pecentage, "%")),
+    position = position_stack(vjust = 0.5),
+    size = 3
+  ) +
+  labs(
+    title = "Proportion of Employee Performance Scores Across Departments",
+    x = "Department",
+    y = "percentage (%)",
+    fill = "Performance Score"
+  ) +
+  theme_minimal()
+```
+#### Each department`s bar represents 100% of its employees. The four sections shownthe propotion of: Exceed, Full Meet, Needs Improvement, PIP. The percentages are displayed inside the bars.
+
+
+
+# Statistic test (Chi-square Test) it is the appropriate test of independence because both Variable categorical.
+## Null hypothesis (H₀): Employee performance score is independent of department. In other words, there is no statistically significant association between department and performance score.
+## Alternative hypothesis (H₁): Employee performance score is associated with department. In other words, the distribution of performance scores differs across departments.
+
+```{r}
+chi_test$expected
+```
+# There are several frequencies are< 5 so the ordinary Chi-square approximation may not be reliable.
+
+
+# we use simulated Chi-square test
+```{r}
+chi_test <- chisq.test(perfomance_table,
+                       simulate.p.value = TRUE,
+                       B = 1000)
+chi_test
+```
+## The Chi-square test indicated a statistically significant association between DepartmentType and employee Performance.Score, χ² = 137.41, p = 0.000999. Therefore, the null hypothesis was rejected. This suggests that the distribution of employee Performance.Scores differs across DepartmentsType
+
+# Effect size
+```{r}
+install.packages("rstatix")
+```
+```{r}
+library(rstatix)
+```
+## How strong is the association
+```{r}
+cramer_v(perfomance_table)
+```
+## This suggests that although Performance.Score distributions differ significantly across departments, the strength of the association is relatively small.
+
+
+## Statistical Interpretation(Are there differences in employee perfomance across department)
+### Yes. The data provide statistically significant evidence that the distribution of employee performance scores differs across the six departments. However, the effect size is small, meaning the department-performance association is not particularly strong.
+
+
+## Key Finding
+### Employee performance scores were significantly associated with department (χ² = 137.41, simulated p = 0.000999).
+
+### The distribution of the four performance categories differed across the six departments.
+
+### Cramér's V of 0.121 indicates that the association between department and performance score was small.
+
+### The small effect size suggests that factors other than department may also contribute to differences in employee performance.
+
+
+## Implication
+##The findings suggest that organizations should monitor performance patterns across departments rather than assuming that performance is distributed equally. Departments with relatively higher proportions of employees requiring improvement may benefit from additional investigation, training, or support. However, because the association was small, other factors should also be considered when evaluating employee performance.
+
+# Conclusion
+##This study examined whether employee performance scores differed across departments. The analysis found a statistically significant association between department and performance score (χ² = 137.41, simulated p = 0.000999). However, the small Cramér's V value (0.121) indicates that the association was relatively weak. Overall, the findings suggest that department is related to employee performance, but other factors are likely to contribute to differences in performance.
